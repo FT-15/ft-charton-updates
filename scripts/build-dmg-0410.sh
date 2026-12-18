@@ -25,12 +25,25 @@ const fs=require('fs'),p=require('path'),root=process.argv[2];
 const file=p.join(root,'Contents/Resources/app/package.json');const pkg=JSON.parse(fs.readFileSync(file));pkg.version='0.4.10';fs.writeFileSync(file,JSON.stringify(pkg,null,2));
 const updater=p.join(root,'Contents/Resources/app/src/ft-mac-updater.mjs');fs.writeFileSync(updater,fs.readFileSync(updater,'utf8').replaceAll('/Contents/MacOS/Electron','/Contents/MacOS/FTChartOn'));
 JS
-# Old shipped updaters call Electron; forward to the packaged executable name.
-cat > "$app/Contents/MacOS/Electron" <<'SH'
-#!/bin/bash
-exec "$(dirname "$0")/FTChartOn" "$@"
-SH
-chmod 755 "$app/Contents/MacOS/Electron"
+# Old shipped updaters call Electron. A signed native forwarder preserves compatibility
+# while starting the actual packaged executable under its correct name.
+cat > build/compat-launcher.c <<'C'
+#include <mach-o/dyld.h>
+#include <unistd.h>
+#include <stdint.h>
+#include <limits.h>
+#include <string.h>
+#include <stdio.h>
+int main(int argc,char **argv){
+ char source[PATH_MAX],target[PATH_MAX];uint32_t length=sizeof(source);
+ if(_NSGetExecutablePath(source,&length))return 126;
+ char *slash=strrchr(source,'/');if(!slash)return 126;*slash=0;
+ if(snprintf(target,sizeof(target),"%s/FTChartOn",source)>=(int)sizeof(target))return 126;
+ argv[0]=target;execv(target,argv);return 127;
+}
+C
+/usr/bin/clang -Os build/compat-launcher.c -o "$app/Contents/MacOS/Electron"
+codesign --force --sign - --options runtime --entitlements "$ent" "$app/Contents/MacOS/Electron"
 while IFS= read -r -d '' item; do
  case "$item" in */Contents/MacOS/*|*/Versions/*/'Electron Framework') continue ;; esac
  if /usr/bin/file -b "$item" | /usr/bin/grep -q 'Mach-O'; then
