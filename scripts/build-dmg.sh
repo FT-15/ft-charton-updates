@@ -10,6 +10,11 @@ ditto build/unpacked/FT차트온.app "$app"
 (cd "$app" && shasum -a 256 -c "$OLDPWD/build/unpacked/FTChartOn.payload.sha256" >/dev/null)
 ent="$PWD/build/unpacked/FTChartOn.entitlements.plist"
 while IFS= read -r -d '' item; do
+ if /usr/bin/file -b "$item" | /usr/bin/grep -q 'Mach-O'; then
+  codesign --force --sign - --options runtime --entitlements "$ent" "$item"
+ fi
+done < <(find "$app" -type f -print0)
+while IFS= read -r -d '' item; do
  codesign --force --sign - --options runtime --entitlements "$ent" "$item"
 done < <(find "$app/Contents/Frameworks" -depth \( -name '*.app' -o -name '*.framework' -o -name '*.dylib' \) -print0)
 codesign --force --sign - --options runtime --entitlements "$ent" "$app"
