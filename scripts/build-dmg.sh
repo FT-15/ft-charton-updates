@@ -9,6 +9,17 @@ app="$PWD/stage/FT차트온.app"
 ditto build/unpacked/FT차트온.app "$app"
 (cd "$app" && shasum -a 256 -c "$OLDPWD/build/unpacked/FTChartOn.payload.sha256" >/dev/null)
 ent="$PWD/build/unpacked/FTChartOn.entitlements.plist"
+# Electron's generic executable name is treated as a development runtime on macOS.
+# Rename it like a packaged product before signing so UI paths/updater use packaged mode.
+mv "$app/Contents/MacOS/Electron" "$app/Contents/MacOS/FTChartOn"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable FTChartOn' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 0.4.7' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 0.4.7' "$app/Contents/Info.plist"
+node - "$app" <<'JS'
+const fs=require('fs'),p=require('path'),root=process.argv[2];
+const file=p.join(root,'Contents/Resources/app/package.json');const pkg=JSON.parse(fs.readFileSync(file));pkg.version='0.4.7';fs.writeFileSync(file,JSON.stringify(pkg,null,2));
+const updater=p.join(root,'Contents/Resources/app/src/ft-mac-updater.mjs');fs.writeFileSync(updater,fs.readFileSync(updater,'utf8').replaceAll('/Contents/MacOS/Electron','/Contents/MacOS/FTChartOn'));
+JS
 while IFS= read -r -d '' item; do
  case "$item" in */Contents/MacOS/*|*/Versions/*/'Electron Framework') continue ;; esac
  if /usr/bin/file -b "$item" | /usr/bin/grep -q 'Mach-O'; then
@@ -22,7 +33,7 @@ codesign --force --sign - --options runtime --entitlements "$ent" "$app"
 codesign --verify --deep --strict "$app"
 ln -s /Applications stage/Applications
 cat > stage/설치안내.txt <<'TXT'
-FT차트온 0.4.6 — DMG 개인용 시험 배포
+FT차트온 0.4.7 — DMG 개인용 시험 배포
 
 1. 실행 중인 FT차트온을 완전히 종료하세요.
 2. FT차트온 앱을 옆의 Applications 폴더로 끌어 놓으세요.
@@ -35,7 +46,7 @@ Apple Developer ID 서명·공증은 없습니다. 이 DMG는 Mac에서 로컬 �
 배포 파일에는 계좌·AI 인증 정보가 없습니다. 인증 만료나 서비스의 재로그인 요구까지 방지하지는 않습니다.
 설치 경로가 바뀌면 macOS 알림·접근 권한을 다시 확인해야 할 수 있습니다.
 TXT
-name="FTChartOn-macOS-$flavor-0.4.6.dmg"
+name="FTChartOn-macOS-$flavor-0.4.7.dmg"
 hdiutil create -volname 'FT차트온 설치' -srcfolder stage -format UDZO -ov "dist/$name"
 hdiutil verify "dist/$name"
 mkdir -p build/mounted
@@ -46,12 +57,12 @@ test "$(readlink build/mounted/Applications)" = /Applications
 profile="$HOME/Library/Application Support/FlowerTiger/FTChartOn"
 mkdir -p "$profile"
 printf 'preserve-this-setting\n' > "$profile/dmg-test-preserve.txt"
-env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$TMPDIR" "$mounted/Contents/MacOS/Electron" > build/native-start.log 2>&1 &
+env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$TMPDIR" "$mounted/Contents/MacOS/FTChartOn" > build/native-start.log 2>&1 &
 app_pid=$!
 ok=0
 for ((i=0;i<60;i++)); do
  marker="$profile/userData/updates/started.json"
- if [[ -f "$marker" ]] && [[ "$(plutil -extract version raw -o - "$marker" 2>/dev/null || true)" == 0.4.6 ]]; then
+ if [[ -f "$marker" ]] && [[ "$(plutil -extract version raw -o - "$marker" 2>/dev/null || true)" == 0.4.7 ]]; then
   kill -0 "$app_pid"; ok=1; break
  fi
  kill -0 "$app_pid" 2>/dev/null || break
