@@ -52,7 +52,12 @@ Apple Developer ID 서명·공증은 없습니다. 이 DMG는 Mac에서 로컬 �
 설치 경로가 바뀌면 macOS 알림·접근 권한을 다시 확인해야 할 수 있습니다.
 TXT
 name="FTChartOn-macOS-$flavor-0.4.8.dmg"
-hdiutil create -volname 'FT차트온 설치' -srcfolder stage -format UDZO -ov "dist/$name"
+created=0
+for attempt in 1 2 3; do
+ if hdiutil create -volname 'FT차트온 설치' -srcfolder stage -format UDZO -ov "dist/$name"; then created=1; break; fi
+ sleep "$((attempt*2))"
+done
+[[ "$created" == 1 ]]
 hdiutil verify "dist/$name"
 mkdir -p build/mounted
 hdiutil attach -readonly -nobrowse -mountpoint "$PWD/build/mounted" "dist/$name"
