@@ -141,6 +141,3 @@ Unmodified profile location and preservation sentinel: PASS
 Downloaded-app Gatekeeper approval/notarization: NOT VERIFIED / NOT NOTARIZED
 Real account trades and live provider login on Mac: NOT TESTED; native update fixture results are attached
 TXT
-
-
-
