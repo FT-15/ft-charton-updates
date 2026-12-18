@@ -124,7 +124,7 @@ node scripts/test-easy-rules-0413.mjs
 cp outputs/FT차트온-단타-0.4.13/Rules-tests.json "dist/FTChartOn-$flavor-rules-tests.json"
 FT_AUTOTRADE_APP="$mounted/Contents/Resources/app" node scripts/test-ai-host-0413.cjs
 cp outputs/FT차트온-AI자동매매-0.4.13/AI-host-tests.json "dist/FTChartOn-$flavor-ai-tests.json"
-node scripts/test-ai-selector.mjs
+node scripts/test-ai-selector-0413.mjs
 cp outputs/FT차트온-AI자동매매-0.4.13/AI-selector-tests.json "dist/FTChartOn-$flavor-ai-selector-tests.json"
 FT_UPDATE_ZIP="$update_zip" FT_UPDATE_FLAVOR="$flavor" node scripts/test-mac-update-0413.mjs
 FT_CATCH_DIST="$mounted/Contents/Resources/app/dist" FT_CATCH_REPORT="dist/FTChartOn-$flavor-24h-catch-tests.json" node scripts/test-catch-24h-0413.mjs
