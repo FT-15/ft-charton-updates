@@ -57,7 +57,12 @@ for ((i=0;i<60;i++)); do
  kill -0 "$app_pid" 2>/dev/null || break
  sleep 1
 done
-if [[ "$ok" != 1 ]]; then tail -80 build/native-start.log; exit 1; fi
+if [[ "$ok" != 1 ]]; then
+ tail -80 build/native-start.log
+ find "$profile" -name 'started.json' -o -name 'desktop.log'
+ [[ ! -f "$profile/.kr-chart/desktop.log" ]] || tail -60 "$profile/.kr-chart/desktop.log"
+ exit 1
+fi
 test "$(cat "$profile/dmg-test-preserve.txt")" = preserve-this-setting
 kill "$app_pid"
 sleep 3
