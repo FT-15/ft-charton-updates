@@ -8,6 +8,6 @@ const fs=require('node:fs');let input='';process.stdin.on('data',b=>input+=b);pr
  fs.appendFileSync(process.env.FT_AI_FIXTURE_CONTROL+'.requests',JSON.stringify({provider:claude?'claude':'codex',asOf:p.asOf,candidates:p.candidates.map(c=>c.symbol),toolAccess:false})+'\n');
  const r={version:1,asOf:p.asOf,selected:[],sell:[]};if(control.mode==='buy')r.selected=p.candidates.slice(0,4).map(v=>({symbol:v.symbol,reason:'모의 AI의 가격·거래량 확인'}));if(control.mode==='sell')r.sell=p.held.map(v=>({symbol:v.symbol,reason:'모의 AI 청산 판단'}));if(control.mode==='unknown')r.selected=[{symbol:'NYSE:NOT_SUPPLIED',reason:'invalid'}];if(control.mode==='stale')r.asOf--;
  const text=control.mode==='invalid'?'not JSON':JSON.stringify(r);const out=v=>console.log(JSON.stringify(v));
- if(claude){out({type:'assistant',message:{content:[{type:'text',text}]}});out({type:'result',result:text,is_error:false,total_cost_usd:0});}
- else{out({type:'item.completed',item:{id:'mock',type:'agent_message',text}});out({type:'turn.completed'});}
+ setTimeout(()=>{if(claude){out({type:'assistant',message:{content:[{type:'text',text}]}});out({type:'result',result:text,is_error:false,total_cost_usd:0});}
+ else{out({type:'item.completed',item:{id:'mock',type:'agent_message',text}});out({type:'turn.completed'});}},control.delayMs??0);
 });
