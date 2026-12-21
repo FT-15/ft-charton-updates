@@ -12,6 +12,8 @@ const check=async function(win,out){
  await js(()=>document.querySelector('[aria-controls="ft-trading-menu"]').click());
  await test('Secondary tools accessible in expanded menu',()=>js(()=>{const m=document.getElementById('ft-trading-menu');return !m.hidden&&m.textContent.includes('실계좌 사용 설정')&&m.textContent.includes('조건 봇·전략');}));
  await js(()=>document.querySelector('[aria-controls="ft-trading-menu"]').click());
+ await js(()=>document.querySelector('#ft-autotrade-actions>button.stop').click());await wait(600);
+ await test('Global stop confirmation visible without opening secondary menu',()=>js(()=>{const n=document.querySelector('#ft-autotrade-actions>[role=status]');return !n.hidden&&n.textContent.includes('전체 중지됨')&&getComputedStyle(n).display!=='none'&&document.getElementById('ft-trading-menu').hidden;}));
  await js(()=>document.getElementById('ft-easy-open').click());await wait(400);
  await test('Trading dialog is topmost and close control is reachable',()=>js(()=>{const b=document.querySelector('#ft-easy .ft-dialog-head button'),r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return b===hit||b.contains(hit);}));
  await test('Trading dialog hides background fixed controls',()=>js(()=>getComputedStyle(document.getElementById('ft-autotrade-actions')).visibility==='hidden'&&getComputedStyle(document.getElementById('ft-quick-setup')).visibility==='hidden'));
