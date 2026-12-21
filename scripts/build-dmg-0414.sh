@@ -9,7 +9,7 @@ app="$PWD/stage/FT차트온.app"
 ditto build/unpacked/FT차트온.app "$app"
 (cd "$app" && shasum -a 256 -c "$OLDPWD/build/unpacked/FTChartOn.payload.sha256" >/dev/null)
 curl --fail --location --retry 3 'https://github.com/FT-15/ft-charton-updates/releases/download/v0.4.14/FTChartOn-BuildInput-0.4.14.zip' -o build/payload0414.zip
-echo 'b5c60233a76d946e7aeae80f47f1430b1b04272ea949b1ce72606cd7b1eea5dd  build/payload0414.zip' | shasum -a 256 -c -
+echo '000daf12c84fa602e55b63724a2f7648015c879145831aac04d6a49ac310e591  build/payload0414.zip' | shasum -a 256 -c -
 ditto -x -k build/payload0414.zip build/payload0414
 ditto build/payload0414/app "$app/Contents/Resources/app"
 ditto build/payload0414/ui "$app/Contents/Resources/ui"
