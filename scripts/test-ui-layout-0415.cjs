@@ -1,0 +1,43 @@
+const fs=require('fs'),path=require('path'),{spawn,spawnSync}=require('child_process');
+const base=fs.mkdtempSync(path.resolve('work/ui-layout-')),out=path.resolve(process.env.FT_UI_OUTPUT||'outputs/FT차트온-자동업데이트-0.4.15'),mac=process.platform==='darwin',target=base+(mac?'/FT차트온.app':'/app');fs.mkdirSync(out,{recursive:true});
+fs.cpSync(process.env.FT_UI_APP||'outputs/FT차트온-0.4.15/app',target,{recursive:true,verbatimSymlinks:true});const resources=target+(mac?'/Contents/Resources':'/resources'),executable=target+(mac?'/Contents/MacOS/FTChartOn':'/FTChartOn.exe');
+const check=async function(win,out){
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));const results=[];
+ const js=fn=>win.webContents.executeJavaScript('('+fn.toString()+')()');
+ const test=async(name,fn)=>{const ok=await fn();results.push({name,ok});if(!ok)throw Error(name);};
+ win.show();win.setMinimumSize(0,0);win.setContentSize(1280,800);await wait(3500);
+ await js(()=>{[...document.querySelectorAll('button')].find(b=>b.textContent==='나중에 설정')?.click();document.getElementById('ft-first-run')?.close();});await wait(300);
+ await test('Main dock has three distinct controls without setup-button overlap',()=>js(()=>{const dock=document.getElementById('ft-autotrade-actions'),buttons=[...dock.children].filter(n=>n.tagName==='BUTTON'),r=dock.getBoundingClientRect(),setup=document.getElementById('ft-quick-setup').getBoundingClientRect();return buttons.length===3&&r.right<=innerWidth&&!(r.left<setup.right&&r.right>setup.left&&r.top<setup.bottom&&r.bottom>setup.top);}));
+ await (await import('node:fs/promises')).writeFile(out+'/UI-desktop-main.png',(await win.webContents.capturePage()).toPNG());
+ await js(()=>document.querySelector('[aria-controls="ft-trading-menu"]').click());
+ await test('Secondary tools accessible in expanded menu',()=>js(()=>{const m=document.getElementById('ft-trading-menu');return !m.hidden&&m.textContent.includes('실계좌 사용 설정')&&m.textContent.includes('조건 봇·전략');}));
+ await js(()=>document.querySelector('[aria-controls="ft-trading-menu"]').click());
+ await js(()=>document.querySelector('#ft-autotrade-actions>button.stop').click());await wait(600);
+ await test('Global stop confirmation visible without opening secondary menu',()=>js(()=>{const n=document.querySelector('#ft-autotrade-actions>[role=status]');return !n.hidden&&n.textContent.includes('전체 중지됨')&&getComputedStyle(n).display!=='none'&&document.getElementById('ft-trading-menu').hidden;}));
+ await js(()=>document.getElementById('ft-easy-open').click());await wait(400);
+ await test('Trading dialog is topmost and close control is reachable',()=>js(()=>{const b=document.querySelector('#ft-easy .ft-dialog-head button'),r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return b===hit||b.contains(hit);}));
+ await test('Trading dialog hides background fixed controls',()=>js(()=>getComputedStyle(document.getElementById('ft-autotrade-actions')).visibility==='hidden'&&getComputedStyle(document.getElementById('ft-quick-setup')).visibility==='hidden'));
+ await test('Desktop fields and action buttons do not overlap or overflow',()=>js(()=>{const d=document.getElementById('ft-easy'),r=d.getBoundingClientRect(),a=[...d.querySelectorAll('.ft-easy-actions>button')].map(b=>b.getBoundingClientRect());return d.scrollWidth<=d.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&a.every((x,i)=>a.every((y,j)=>i===j||!(x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1)));}));
+ await (await import('node:fs/promises')).writeFile(out+'/UI-desktop-trading.png',(await win.webContents.capturePage()).toPNG());
+ await js(()=>{const d=document.getElementById('ft-easy'),a=d.querySelector('.ft-easy-actions>details');a.open=true;a.querySelector('input').value='ui-fixture-only';document.activeElement?.blur();});await wait(11000);
+ await test('Status refresh preserves open account section and typed confirmation',()=>js(()=>{const a=document.querySelector('#ft-easy .ft-easy-actions>details');return a.open&&a.querySelector('input').value==='ui-fixture-only';}));
+ await js(()=>document.getElementById('ft-easy').scrollTop=100000);await wait(100);
+ await test('Close button remains visible when scrolled to bottom',()=>js(()=>{const b=document.querySelector('#ft-easy .ft-dialog-head button'),r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+ win.setContentSize(390,844);await wait(400);await js(()=>document.getElementById('ft-easy').scrollTop=0);
+ await test('Narrow screen dialog and fields stay within viewport',()=>js(()=>{const d=document.getElementById('ft-easy'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&d.scrollWidth<=d.clientWidth+1&&[...d.querySelectorAll('.ft-easy-form input[type=number]')].every(n=>{const x=n.getBoundingClientRect();return x.left>=r.left&&x.right<=r.right;});}));
+ await (await import('node:fs/promises')).writeFile(out+'/UI-compact-trading.png',(await win.webContents.capturePage()).toPNG());
+ await js(()=>document.querySelector('#ft-easy .ft-dialog-head button').click());await wait(100);
+ await test('Narrow screen dock remains separate from setup control',()=>js(()=>{const a=document.getElementById('ft-autotrade-actions').getBoundingClientRect(),b=document.getElementById('ft-quick-setup').getBoundingClientRect();return a.left>=0&&a.right<=innerWidth&&!(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top);}));
+ await js(()=>{const m=document.createElement('div');m.id='ft-modal-test';m.className='modal';document.body.append(m);});
+ await test('Legacy modal also hides background dock',()=>js(()=>getComputedStyle(document.getElementById('ft-autotrade-actions')).visibility==='hidden'));
+ await js(()=>document.getElementById('ft-modal-test').remove());
+ fsResult=results;
+ return results;
+};
+let source=fs.readFileSync(resources+'/app/src/main.mjs','utf8').replace("process.env.KR_CHART_DESKTOP_FEED ?? 'auto'","'fake'");
+// Only the isolated smoke-test copy receives read-only GUI checks; no trading controls are submitted.
+const inject=`const ftLayoutResults=await (${check.toString()})(win,${JSON.stringify(out)});await (await import('node:fs/promises')).writeFile(${JSON.stringify(out+'/UI-layout-tests.json')},JSON.stringify({version:'0.4.15',results:ftLayoutResults,realOrdersSent:0},null,2));ok=ok&&ftLayoutResults.every(r=>r.ok);\n`;
+source=source.replace('process.stdout.write(`${ok ?',inject+'process.stdout.write(`${ok ?');source=source.replace('fsResult=results;','');fs.writeFileSync(resources+'/app/src/main.mjs',source);
+if(mac){const p=spawnSync('/usr/bin/codesign',['--force','--sign','-','--options','runtime','--entitlements',process.env.FT_UI_ENT,target],{encoding:'utf8'});if(p.status!==0)throw Error(p.stderr);}
+const profile=base+'/profile',env={SystemRoot:process.env.SystemRoot,PATH:process.env.PATH,TEMP:process.env.TEMP,USERPROFILE:profile,HOME:profile,APPDATA:profile,LOCALAPPDATA:profile,KR_CHART_NO_GPU:'1'};
+const proc=spawn(executable,['--smoke','--enable-logging=stderr'],{env,cwd:target,windowsHide:true,stdio:['ignore','pipe','pipe']});let log='';proc.stdout.on('data',b=>log+=b);proc.stderr.on('data',b=>log+=b);const timeout=setTimeout(()=>proc.kill(),60000);proc.on('exit',code=>{clearTimeout(timeout);fs.writeFileSync(out+'/UI-layout-console.txt',log);console.log(log);if(code!==0)process.exitCode=1;});
