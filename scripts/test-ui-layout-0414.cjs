@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),{spawn,spawnSync}=require('child_process');
 const base=fs.mkdtempSync(path.resolve('work/ui-layout-')),out=path.resolve(process.env.FT_UI_OUTPUT||'outputs/FT차트온-자동업데이트-0.4.14'),mac=process.platform==='darwin',target=base+(mac?'/FT차트온.app':'/app');fs.mkdirSync(out,{recursive:true});
-fs.cpSync(process.env.FT_UI_APP||'outputs/FT차트온-0.4.14/app',target,{recursive:true});const resources=target+(mac?'/Contents/Resources':'/resources'),executable=target+(mac?'/Contents/MacOS/FTChartOn':'/FTChartOn.exe');
+fs.cpSync(process.env.FT_UI_APP||'outputs/FT차트온-0.4.14/app',target,{recursive:true,verbatimSymlinks:true});const resources=target+(mac?'/Contents/Resources':'/resources'),executable=target+(mac?'/Contents/MacOS/FTChartOn':'/FTChartOn.exe');
 const check=async function(win,out){
  const wait=ms=>new Promise(r=>setTimeout(r,ms));const results=[];
  const js=fn=>win.webContents.executeJavaScript('('+fn.toString()+')()');
