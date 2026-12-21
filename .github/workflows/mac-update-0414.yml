@@ -2,7 +2,7 @@ name: Build macOS trading layout fixes
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/mac-update-0414.yml', 'scripts/build-dmg-0414.sh']
+    paths: ['.github/workflows/mac-update-0414.yml', 'scripts/build-dmg-0414.sh', 'scripts/test-ui-layout-0414.cjs']
   workflow_dispatch:
 permissions:
   contents: read
